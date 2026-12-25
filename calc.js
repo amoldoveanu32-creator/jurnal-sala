@@ -62,7 +62,7 @@ export function parseNotes(text, today = dayKey()) {
   const sessions = [], suspect = [], notes = {}; let cur = null, ex = null, before = 0, gym = '', started = false;
   const other = text.match(/(\p{L}{3,}) gym\b/iu)?.[1]; // „upper Nume gym” spune cum se cheamă cealaltă sală
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim(); if (!line) continue;
+    const line = raw.trim().replace(/^#+\s*/, ''); if (!line) continue;
     const bullet = /^[•*-]\s*/.test(line), body = line.replace(/^[•*-]\s*/, ''), set = parseSet(line);
     const h = !bullet && !set && header(line, today);
     if (h) {
@@ -137,8 +137,10 @@ export function stepWeight(hist, w, dir) { // sare la următoarea greutate folos
   const next = dir > 0 ? used.find(x => x > w) : used.filter(x => x < w).at(-1);
   return next ?? Math.max(0, Math.round((w + dir * 2.5) * 10) / 10);
 }
+// Toate antrenamentele stau într-un singur fișier: primul îl creează, următoarele se adaugă la sfârșit.
 export function obsidianUrl(s, { folder, vault }) {
-  const file = `${folder ? folder + '/' : ''}${s.date} ${s.type.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim()}`;
-  const q = { ...(vault && { vault }), file, content: toText(s), overwrite: 'true' };
+  const text = toText(s), again = s.obs && s.obs !== text; // corectat după ce fusese deja salvat
+  const content = '## ' + (again ? text.replace('\n', ' (corectat)\n') : text);
+  const q = { ...(vault && { vault }), file: `${folder ? folder + '/' : ''}Antrenamente`, content, append: 'true' };
   return 'obsidian://new?' + Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 }
