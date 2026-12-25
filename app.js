@@ -10,7 +10,7 @@ const many = (n, one, more) => n === 1 ? `Un ${one}` : `${n} ${n % 100 > 19 || (
 
 // sid: antrenamentul deschis; open: exercițiul desfășurat; draft: valorile din câmpurile de set
 const S = { tab: 'train', sid: null, open: null, draft: null, q: '', limit: 30 };
-const OBS = { folder: "raw-sources", vault: "" };
+const OBS = { folder: "raw-sources/Sala", vault: "" };
 let sessions = [], plans = {}, notes = {}, obs = OBS, act = {};
 
 async function load() {
@@ -160,13 +160,13 @@ function detailSheet(name, days = 0) {
 }
 
 /* ---------- Obsidian ---------- */
-// Un site nu poate scrie singur într-un folder: linkul deschide Obsidian, care adaugă antrenamentul în fișier.
-const unsent = () => sessions.filter(s => s.done && s.obs !== C.toText(s)).sort(C.order); // nesalvate sau corectate după salvare
+// Un site nu poate scrie singur într-un folder: linkul deschide Obsidian, care creează nota (sau o rescrie pe a ei).
+const unsent = () => sessions.filter(s => s.done && s.obs !== C.toText(s)).sort(C.order);
 const obsLink = (s, text, cls = 'btn') => `<a class="${cls}" data-act="sent" data-id="${esc(s.id)}" href="${esc(C.obsidianUrl(s, obs))}">${esc(text)}</a>`;
 const obsPanel = () => {
   const list = unsent();
-  return `<section class="panel stack"><h2>Obsidian</h2>${list.length ? `<p class="dim">${many(list.length, 'antrenament nesalvat', 'antrenamente nesalvate')} în Obsidian.</p>${obsLink(list[0], `${list[0].obs ? 'Adaugă corectat' : 'Salvează'} ${list[0].type}, ${dayName(list[0].date).toLowerCase()}`)}` : `<p class="dim">${sessions.length ? 'Toate antrenamentele sunt trimise.' : '„Termină antrenamentul” îl adaugă și în fișierul din Obsidian.'}</p>`}
-    <p class="dim small">Fișier: ${esc((obs.folder ? obs.folder + '/' : '') + 'Antrenamente')}${obs.vault ? ` · Vault: ${esc(obs.vault)}` : ''}</p><button class="link" data-act="obsset">Schimbă folderul</button></section>`;
+  return `<section class="panel stack"><h2>Obsidian</h2>${list.length ? `<p class="dim">${many(list.length, 'antrenament nesalvat', 'antrenamente nesalvate')} în Obsidian.</p>${obsLink(list[0], `Salvează ${list[0].type}, ${dayName(list[0].date).toLowerCase()}`)}` : `<p class="dim">${sessions.length ? 'Toate antrenamentele sunt trimise.' : '„Termină antrenamentul” îl salvează și aici, ca notă.'}</p>`}
+    <p class="dim small">Folder: ${esc(obs.folder || 'cel principal')}${obs.vault ? ` · Vault: ${esc(obs.vault)}` : ''}</p><button class="link" data-act="obsset">Schimbă folderul</button></section>`;
 };
 const dataView = () => `<div class="stack"><h1>Date</h1>
   <section class="panel stack"><h2>Din Notes</h2><p class="dim">Lipește antrenamentele scrise în Notes. Se adaugă doar cele care lipsesc.</p><button class="btn alt" data-act="import">Lipește din Notes</button></section>
