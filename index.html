@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'">
+<title>Jurnal de sală</title>
+<meta name="theme-color" content="#101a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="haltera-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="haltera-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="view"></main>
+<nav aria-label="Principal">
+  <button data-tab="train">Antrenament</button>
+  <button data-tab="history">Istoric</button>
+  <button data-tab="progress">Progres</button>
+  <button data-tab="data">Date</button>
+</nav>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
