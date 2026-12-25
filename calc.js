@@ -106,10 +106,23 @@ export const order = (a, b) => a.date.localeCompare(b.date) || a.ts - b.ts;
 export const historyOf = (sessions, name, skip) => sessions.filter(s => s.id !== skip).sort(order)
   .flatMap(s => { const e = s.ex.find(x => x.name === name && x.sets.length); return e ? [{ date: s.date, sets: e.sets, top: top(e.sets) }] : []; });
 export function best(hist) { return top(hist.map(h => h.top)); }
+// Record: mai multe kilograme ca oricând sau mai multe repetări ca oricând la greutatea aia (ori la una mai mare).
+export const isRecord = (p, before) => before.length > 0 && !before.some(q => q.w >= p.w && q.r >= p.r);
+export const recordKind = (p, before) => p.w > Math.max(...before.map(q => q.w)) ? 'greutate' : 'repetări';
+export function withRecords(hist) { // la fiecare antrenament, seturile care au fost record atunci
+  const before = [];
+  return hist.map(h => {
+    const old = [...before], records = h.sets.filter((s, i) => isRecord(s, [...old, ...h.sets.slice(0, i)]) && old.length);
+    before.push(...h.sets); return { ...h, records };
+  });
+}
 export function stalled(hist) { // antrenamente la rând fără record
-  let m = null, n = 0;
-  for (const h of hist) if (better(h.top, m)) { m = h.top; n = 0; } else n++;
-  return n;
+  const i = withRecords(hist).findLastIndex(h => h.records.length);
+  return hist.length - Math.max(i, 0) - 1;
+}
+export function bestReps(hist) { // cele mai multe repetări la fiecare greutate, fără cele depășite la una mai mare
+  const all = hist.flatMap(h => h.sets);
+  return all.filter((s, i) => !all.some((q, j) => j !== i && q.w >= s.w && q.r >= s.r && (q.w > s.w || q.r > s.r || j < i))).sort((x, y) => y.w - x.w);
 }
 export function hint(hist) {
   if (!hist.length) return '';

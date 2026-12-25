@@ -94,12 +94,12 @@ const readDraft = () => {
 };
 async function addSet(drop) {
   const s = cur(), e = s.ex.find(x => x.name === S.open), p = readDraft(); if (!p) return;
-  const record = !drop && past(e.name, s).length && C.better(p, C.best(past(e.name, s))) && C.better(p, C.top(e.sets));
+  const before = past(e.name, s).flatMap(h => h.sets), record = !drop && before.length && C.isRecord(p, [...before, ...e.sets]) ? C.recordKind(p, [...before, ...e.sets]) : '';
   if (drop) e.sets.at(-1).d.push(p); else e.sets.push({ ...p, d: [] });
   if (!s.done) s.last = Date.now();
   if (!await save(s)) { if (drop) e.sets.at(-1).d.pop(); else e.sets.pop(); return; }
   prefill(s, e); render();
-  if (record) toast(`Record la ${e.name}: ${C.pairText(p)}!`);
+  if (record) toast(`Record de ${record} la ${e.name}: ${C.pairText(p)}!`);
 }
 
 // Încheie antrenamentul și ține minte ordinea exercițiilor pentru data viitoare.
@@ -138,7 +138,7 @@ function line(h, w, ht, padX, padY) {
 }
 function progressView() {
   const q = C.plain(S.q), list = names().filter(n => C.plain(n).includes(q)).map(n => [n, C.historyOf(sessions, n)]).filter(x => x[1].length);
-  const body = list.map(([n, h]) => { const k = h.slice(-20); return `<button class="item" data-act="detail" data-name="${esc(n)}"><span><b>${esc(n)}</b><small>Record ${C.pairText(C.best(h))} · ${dayName(h.at(-1).date).toLowerCase()}</small></span><svg width="84" height="36" viewBox="0 0 84 36" aria-hidden="true">${line(k, 84, 36, 6, 6).svg}</svg></button>`; }).join('');
+  const body = list.map(([n, h]) => { const k = h.slice(-20); return `<button class="item" data-act="detail" data-name="${esc(n)}"><span><b>${esc(n)}</b><small>Maxim ${C.pairText(C.best(h))} · ${dayName(h.at(-1).date).toLowerCase()}</small></span><svg width="84" height="36" viewBox="0 0 84 36" aria-hidden="true">${line(k, 84, 36, 6, 6).svg}</svg></button>`; }).join('');
   return `<div class="stack"><h1>Progres</h1>${sessions.length ? `<input type="search" id="pq" placeholder="Caută un exercițiu" aria-label="Caută un exercițiu" value="${esc(S.q)}"><div class="panel list" id="pl">${body || '<p class="dim">Niciun exercițiu cu numele ăsta.</p>'}</div>` : '<p class="dim">Graficele apar după primul antrenament.</p>'}</div>`;
 }
 const PERIODS = [['1 lună', 31], ['3 luni', 92], ['Tot', 0]];
@@ -153,9 +153,9 @@ function detailSheet(name, days = 0) {
       <text x="14" y="22">${val(g.hi)} ${unit}</text>${g.hi > g.lo ? `<text x="326" y="144" text-anchor="end">${val(g.lo)} ${unit}</text>` : ''}<text x="14" y="172">${dayName(h[0].date)}</text>${h.length > 1 ? `<text x="326" y="172" text-anchor="end">${dayName(h.at(-1).date)}</text>` : ''}</svg>
       ${!bw && a.w && h.length > 1 ? `<p class="dim">De la ${C.pairText(a)} la ${C.pairText(z)}${z.w !== a.w ? `: <b class="${z.w > a.w ? 'ok' : 'bad'}">${z.w > a.w ? '+' : '−'}${val(Math.abs(Math.round((z.w - a.w) * 10) / 10))} kg</b>` : ''}</p>` : ''}`;
   }
-  openSheet(`${head(name)}<p>Record: <b class="go">${C.pairText(best)}</b> <span class="dim">· ${dayName(when.date).toLowerCase()}</span></p>${chart}
+  openSheet(`${head(name)}<p>Greutate maximă: <b class="go">${C.pairText(best)}</b> <span class="dim">· ${dayName(when.date).toLowerCase()}</span></p>${bw ? "" : `<p class="dim">Cele mai multe repetări: <b style="color:var(--ink)">${C.bestReps(all).slice(0, 5).map(C.pairText).join(" · ")}</b></p>`}${chart}
     <div class="two" style="grid-template-columns:repeat(3,1fr)">${PERIODS.map(([l, d]) => `<button class="btn${d === days ? '' : ' alt'}" data-act="period" data-d="${d}" aria-pressed="${d === days}">${l}</button>`).join('')}</div>
-    <div class="list">${all.slice(-12).reverse().map(x => `<div class="item"><span>${dayName(x.date)}</span><b style="white-space:normal;text-align:right">${setsText(x.sets)}</b></div>`).join('')}</div>`,
+    <div class="list">${C.withRecords(all).slice(-12).reverse().map(x => `<div class="item"><span>${dayName(x.date)}${x.records.length ? `<small class="go">Record ${x.records.map(C.pairText).join(" · ")}</small>` : ""}</span><b style="white-space:normal;text-align:right">${setsText(x.sets)}</b></div>`).join('')}</div>`,
     { period: b => detailSheet(name, Number(b.dataset.d)) });
 }
 
