@@ -79,7 +79,7 @@ function sessionView(s) {
   return `<div class="stack"><div class="row"><div><h1>${esc(s.type)}</h1><button class="link" data-act="menu" style="padding:0" aria-label="Schimbă data: ${dayName(s.date, true)}">${dayName(s.date, true)}</button><span class="dim small">${s.done ? '' : '<span id="rest"></span>'}</span></div><button class="dots" data-act="menu" aria-label="Opțiuni">⋮</button></div>
     ${s.ex.map(e => exCard(s, e)).join('')}
     <button class="btn alt" data-act="addex">Adaugă un exercițiu</button>
-    <button class="btn" data-act="finish">${s.done ? 'Gata' : 'Termină antrenamentul'}</button></div>`;
+    ${!s.done && s.ex.some(e => e.sets.length) ? `<a class="btn" data-act="finish" href="${esc(C.obsidianUrl(s, obs))}">Termină antrenamentul<small>Se salvează și în Obsidian</small></a>` : `<button class="btn" data-act="finish">${s.done ? 'Gata' : 'Termină antrenamentul'}</button>`}</div>`;
 }
 function start(type) {
   const last = lastOf(type), plan = plans[type], list = plan && (!last || plan.date >= last.date) ? plan.names : last?.ex.map(e => e.name) || [];
@@ -165,7 +165,7 @@ const unsent = () => sessions.filter(s => s.done && s.obs !== C.toText(s)).sort(
 const obsLink = (s, text, cls = 'btn') => `<a class="${cls}" data-act="sent" data-id="${esc(s.id)}" href="${esc(C.obsidianUrl(s, obs))}">${esc(text)}</a>`;
 const obsPanel = () => {
   const list = unsent();
-  return `<section class="panel stack"><h2>Obsidian</h2>${list.length ? `<p class="dim">${many(list.length, 'antrenament nesalvat', 'antrenamente nesalvate')} în Obsidian.</p>${obsLink(list[0], `Salvează ${list[0].type}, ${dayName(list[0].date).toLowerCase()}`)}` : `<p class="dim">${sessions.length ? 'Toate antrenamentele sunt trimise.' : 'După fiecare antrenament îl poți salva ca notă.'}</p>`}
+  return `<section class="panel stack"><h2>Obsidian</h2>${list.length ? `<p class="dim">${many(list.length, 'antrenament nesalvat', 'antrenamente nesalvate')} în Obsidian.</p>${obsLink(list[0], `Salvează ${list[0].type}, ${dayName(list[0].date).toLowerCase()}`)}` : `<p class="dim">${sessions.length ? 'Toate antrenamentele sunt trimise.' : '„Termină antrenamentul” îl salvează și aici, ca notă.'}</p>`}
     <p class="dim small">Folder: ${esc(obs.folder || 'cel principal')}${obs.vault ? ` · Vault: ${esc(obs.vault)}` : ''}</p><button class="link" data-act="obsset">Schimbă folderul</button></section>`;
 };
 const dataView = () => `<div class="stack"><h1>Date</h1>
@@ -290,8 +290,9 @@ const base = {
   finish: async () => {
     const s = cur(), first = !s.done;
     if (first && !s.ex.some(e => e.sets.length)) return toast('Nu ai salvat niciun set. Poți șterge antrenamentul din cele trei puncte.');
-    if (!await complete(s)) return;
-    S.sid = null; S.open = null; S.tab = 'history'; render(); scrollTo(0, 0); if (first) openSheet(`${head('Antrenament salvat')}<p class="dim">E în istoric. Îl salvezi și în Obsidian?</p>${obsLink(s, 'Salvează în Obsidian')}`);
+    if (first) s.obs = C.toText(s); // butonul e și link spre Obsidian, care se deschide singur
+    if (!await complete(s)) { if (first) delete s.obs; return; }
+    S.sid = null; S.open = null; S.tab = 'history'; render(); scrollTo(0, 0); if (first) toast('Antrenament salvat și trimis în Obsidian.');
   },
   sent: b => { // linkul se deschide singur
     const s = sessions.find(x => x.id === b.dataset.id); s.obs = C.toText(s); save(s);

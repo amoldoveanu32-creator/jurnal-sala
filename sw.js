@@ -1,5 +1,5 @@
 // Aplicația pornește și fără internet. Rețeaua are prioritate, copia locală e rezerva.
-const CACHE = 'sala-v1';
+const CACHE = 'sala-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'calc.js', 'db.js', 'manifest.webmanifest', 'haltera-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
